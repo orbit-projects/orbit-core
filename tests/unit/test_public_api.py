@@ -117,6 +117,7 @@ _EXPECTED_PUBLIC_EXPORTS = {
         "Histogram",
         "InMemoryTracer",
         "LatencyBucket",
+        "MetricExemplar",
         "MetricSnapshot",
         "MetricsRegistry",
         "RequestRecord",

@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `MetricSnapshot` accepts validated histogram minimum and maximum values and bounded
+  `MetricExemplar` records with finite observations and nonzero W3C trace/span IDs. Existing
+  snapshot constructors remain compatible because the new fields are optional.
+
 ### Changed
 
 - `ASGIApplication` accepts an optional Core `RouteAuthorizer` for matched route-role decisions.

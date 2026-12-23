@@ -18,7 +18,7 @@ from collections.abc import Iterator, Mapping
 import pytest
 
 from orbit import Application, ApplicationConfig
-from orbit.diagnostics import MetricSnapshot, MetricsRegistry
+from orbit.diagnostics import MetricExemplar, MetricSnapshot, MetricsRegistry
 
 
 class _MisreportingMapping(Mapping[object, object]):
@@ -122,6 +122,37 @@ def test_metric_snapshots_validate_exporter_boundaries() -> None:
             count=1,
             buckets=_MisreportingMapping(101, 0, numeric_keys=True),  # type: ignore[arg-type]
         )
+
+
+def test_metric_snapshot_validates_extrema_and_trace_exemplars() -> None:
+    exemplar = MetricExemplar(1.0, 10, "a" * 32, "b" * 16)
+    snapshot = MetricSnapshot(
+        "latency",
+        "histogram",
+        {},
+        1.5,
+        count=2,
+        sum=2.0,
+        buckets={1.0: 1},
+        min=0.5,
+        max=1.5,
+        exemplars=(exemplar,),
+    )
+    assert snapshot.min == 0.5 and snapshot.max == 1.5
+    assert snapshot.exemplars == (exemplar,)
+
+    with pytest.raises(ValueError, match="minimum cannot exceed"):
+        MetricSnapshot("latency", "histogram", {}, 1, count=1, buckets={1.0: 1}, min=2, max=1)
+    with pytest.raises(ValueError, match="Only histogram"):
+        MetricSnapshot("requests", "counter", {}, 1, min=0)
+    with pytest.raises(ValueError, match="trace IDs"):
+        MetricExemplar(1, 10, "not-a-trace-id", "b" * 16)
+    with pytest.raises(ValueError, match="cannot be all zeroes"):
+        MetricExemplar(1, 10, "0" * 32, "b" * 16)
+    with pytest.raises(ValueError, match="timestamps"):
+        MetricExemplar(1, True, "a" * 32, "b" * 16)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="at most"):
+        MetricSnapshot("requests", "counter", {}, 1, exemplars=(exemplar,) * 33)
 
 
 def test_metrics_registry_rejects_invalid_values_and_definitions():
