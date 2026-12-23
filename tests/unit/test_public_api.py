@@ -183,6 +183,7 @@ _EXPECTED_PUBLIC_EXPORTS = {
     },
     "orbit.security": {
         "Authenticator",
+        "RouteAuthorizer",
         "BearerAuthenticator",
         "BasicAuthenticator",
         "BasicCredential",
@@ -278,6 +279,13 @@ def test_security_authenticator_is_exported_from_focused_package() -> None:
     from orbit.security import Authenticator
 
     assert Authenticator.__name__ == "Authenticator"
+
+
+def test_security_route_authorizer_is_exported_from_focused_package() -> None:
+    """Authorization integrations use the public Core route contract."""
+    from orbit.security import RouteAuthorizer
+
+    assert RouteAuthorizer.__name__ == "RouteAuthorizer"
 
 
 def test_generic_configuration_loader_is_exported_from_focused_package() -> None:

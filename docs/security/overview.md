@@ -85,7 +85,10 @@ provider and match the application's deployment policy.
 
 ## Authorization
 
-Route roles and `PolicyEngine` decisions are deny-by-default. Policy names are bounded lowercase
+Route roles and `PolicyEngine` decisions are deny-by-default. `ASGIApplication` accepts an
+optional `RouteAuthorizer` contract so an explicitly installed authorization package can evaluate
+matched route requirements; without one, Core uses its built-in role check. The authorizer runs
+after authentication and before the route handler, within the request deadline. Policy names are bounded lowercase
 identifiers, the registry accepts at most 10,000 policies, anonymous callers do not satisfy a
 required role, unknown policies fail closed, and resource-level policies receive an explicit
 security context. Public authorization helpers require an actual Core `Principal` instance (or

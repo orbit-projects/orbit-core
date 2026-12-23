@@ -45,8 +45,8 @@ does not preload application resources in the Gunicorn master. Each worker compo
 its own application during lifespan. Gunicorn handles worker replacement, signal delivery and
 graceful worker termination; the Orbit lifecycle handles component cleanup inside each worker.
 
-`Runtime` and `ASGIApplication` validate their application, hosting, router, authenticator, and
-tracer objects at construction. Invalid composition fails before a host process or lifecycle hook
+`Runtime` and `ASGIApplication` validate their application, hosting, router, authenticator,
+authorizer, and tracer objects at construction. Invalid composition fails before a host process or lifecycle hook
 is started, rather than becoming a later attribute or protocol error.
 `Runtime.info` exposes an immutable inspection model: application identity follows the bounded
 application-name contract, and service/task/child counts are non-negative strict integers.
@@ -161,8 +161,10 @@ validated request data is available as `request.validated_body`.
 
 The health paths and admin namespace are reserved. Live reports process responsiveness;
 ready reflects current application and service health. Authentication is supplied through
-the provider-neutral authenticator contract. Application and principal context are restored
-on every request exit.
+the provider-neutral authenticator contract. Applications may provide a `RouteAuthorizer` to
+evaluate route role requirements through an optional identity package; without one, Core applies
+its built-in deny-by-default `require_roles` behavior. Application and principal context are
+restored on every request exit.
 
 ## Ownership and shutdown
 

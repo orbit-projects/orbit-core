@@ -27,4 +27,14 @@ class Authenticator(Protocol):
         """Return the verified principal, or ``None`` for anonymous requests."""
 
 
-__all__ = ["Authenticator"]
+@runtime_checkable
+class RouteAuthorizer(Protocol):
+    """Authorize the role requirements attached to one matched Core route."""
+
+    async def authorize_roles(
+        self, principal: Principal | None, required_roles: frozenset[str]
+    ) -> None:
+        """Return when access is allowed or raise ``SecurityError`` when it is denied."""
+
+
+__all__ = ["Authenticator", "RouteAuthorizer"]

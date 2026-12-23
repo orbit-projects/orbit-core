@@ -43,7 +43,7 @@ from orbit.lifecycle import LifecyclePhase
 from orbit.routing import Router
 from orbit.security.authorization import require_roles
 from orbit.security.context import bind_principal, current_principal, reset_principal
-from orbit.security.contracts import Authenticator
+from orbit.security.contracts import Authenticator, RouteAuthorizer
 from orbit.types import RequestId, new_request_id
 
 if TYPE_CHECKING:
@@ -71,6 +71,7 @@ class ASGIApplication:
         router: Router | None = None,
         *,
         authenticator: Authenticator | None = None,
+        authorizer: RouteAuthorizer | None = None,
         tracer: Tracer | None = None,
     ) -> None:
         from orbit.application import Application
@@ -81,11 +82,14 @@ class ASGIApplication:
             raise TypeError("ASGIApplication router must be a Router instance.")
         if authenticator is not None and not isinstance(authenticator, Authenticator):
             raise TypeError("ASGIApplication authenticator must implement Authenticator.")
+        if authorizer is not None and not isinstance(authorizer, RouteAuthorizer):
+            raise TypeError("ASGIApplication authorizer must implement RouteAuthorizer.")
         if tracer is not None and not isinstance(tracer, Tracer):
             raise TypeError("ASGIApplication tracer must implement Tracer.")
         self._application = application
         self._router = router if router is not None else application.router
         self._authenticator = authenticator
+        self._authorizer = authorizer
         self._tracer = tracer
         self._middleware: list[Middleware] = []
         self._requests: set[asyncio.Task[Any]] = set()
@@ -979,7 +983,12 @@ class ASGIApplication:
                     )
                 return Response.json({"code": exc.problem.code}, status=404)
             if route.metadata.roles:
-                require_roles(current_principal(), route.metadata.roles)
+                if self._authorizer is None:
+                    require_roles(current_principal(), route.metadata.roles)
+                else:
+                    await self._authorizer.authorize_roles(
+                        current_principal(), route.metadata.roles
+                    )
             routed = replace(current, path_parameters=parameters)
             if route.request_model is not None:
                 try:
