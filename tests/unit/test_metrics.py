@@ -19,6 +19,7 @@ import pytest
 
 from orbit import Application, ApplicationConfig
 from orbit.diagnostics import MetricExemplar, MetricSnapshot, MetricsRegistry
+from orbit.runtime.context import bind_span_id, bind_trace_id, reset_span_id, reset_trace_id
 
 
 class _MisreportingMapping(Mapping[object, object]):
@@ -224,6 +225,27 @@ def test_metric_snapshots_remain_exporter_neutral():
     snapshots = metrics.snapshots()
     assert {snapshot.name for snapshot in snapshots} == {"requests_total", "latency"}
     assert next(item for item in snapshots if item.name == "latency").labels == {"le": "custom"}
+
+
+def test_histograms_capture_bounded_exemplars_from_active_trace_context() -> None:
+    metrics = MetricsRegistry()
+    histogram = metrics.histogram("request_duration", buckets=(1.0,))
+    trace_token = bind_trace_id("a" * 32)
+    span_token = bind_span_id("b" * 16)
+    try:
+        for index in range(33):
+            histogram.observe(float(index) / 10)
+    finally:
+        reset_span_id(span_token)
+        reset_trace_id(trace_token)
+
+    histogram.observe(0.9)
+    snapshot = metrics.snapshots()[0]
+    assert len(snapshot.exemplars) == 32
+    assert snapshot.exemplars[-1].value == 3.2
+    assert snapshot.exemplars[-1].trace_id == "a" * 32
+    assert snapshot.exemplars[-1].span_id == "b" * 16
+    assert all(item.time_unix_nano > 0 for item in snapshot.exemplars)
 
 
 def test_diagnostics_export_is_json_and_validates_indent() -> None:

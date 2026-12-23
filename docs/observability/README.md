@@ -11,9 +11,10 @@ diagnostic status-count mappings follow the same immutable snapshot contract.
 Histogram snapshots also require cumulative, nondecreasing bucket counts that do not exceed the
 total count. They may include finite minimum and maximum values and a bounded tuple of
 `MetricExemplar` observations. Exemplars carry a finite value, nonnegative Unix nanosecond time,
-and nonzero W3C trace and span IDs; Core does not retain exemplars in its registry or infer them
-from request spans. Exporters may preserve supplied exemplars without converting trace IDs into
-metric labels. Exporter-specific label rules are enforced by the selected adapter.
+and nonzero W3C trace and span IDs. Histograms retain at most 32 observations per series when both
+trace and span IDs are bound in the current context; observations outside a traced span do not
+produce exemplars. Exporters may preserve these values without converting trace IDs into metric
+labels. Exporter-specific label rules are enforced by the selected adapter.
 Label values must already be strings; Core does not silently coerce arbitrary objects into
 observable labels. Request status codes, durations, latency bounds and diagnostic counters are
 strictly typed at the model boundary, so booleans and numeric strings cannot become telemetry

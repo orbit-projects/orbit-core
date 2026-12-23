@@ -19,9 +19,11 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from threading import RLock
+from time import time_ns
 
 from orbit._immutability import freeze_value
 from orbit._limits import _MAX_CORE_CAPACITY, is_finite_number
+from orbit.runtime.context import current_span_id, current_trace_id
 
 _NAME = re.compile(r"^[a-zA-Z_:][a-zA-Z0-9_:]{0,254}$")
 _MAX_LABELS = 32
@@ -236,6 +238,9 @@ class MetricsRegistry:
         self._histogram_values: dict[
             str, dict[tuple[tuple[str, str], ...], tuple[int, float, dict[float, int]]]
         ] = {}
+        self._histogram_exemplars: dict[
+            str, dict[tuple[tuple[str, str], ...], list[MetricExemplar]]
+        ] = {}
         self._lock = RLock()
 
     def _register(self, name: str, kind: str, labels: tuple[str, ...]) -> _Metric:
@@ -296,6 +301,7 @@ class MetricsRegistry:
                 raise ValueError(f"Histogram {name!r} has incompatible buckets.")
             self._histograms[name] = buckets
             self._histogram_values.setdefault(name, {})
+            self._histogram_exemplars.setdefault(name, {})
         return Histogram(self, name)
 
     def _update(self, name: str, labels: Mapping[str, str], amount: float, *, mode: str) -> None:
@@ -327,6 +333,17 @@ class MetricsRegistry:
             for bound in buckets:
                 buckets[bound] += int(value <= bound)
             self._histogram_values[name][key] = (count + 1, updated_total, buckets)
+            trace_id, span_id = current_trace_id(), current_span_id()
+            if trace_id is not None and span_id is not None:
+                try:
+                    exemplar = MetricExemplar(value, time_ns(), trace_id, span_id)
+                except ValueError:
+                    pass
+                else:
+                    exemplars = self._histogram_exemplars[name].setdefault(key, [])
+                    exemplars.append(exemplar)
+                    if len(exemplars) > _MAX_EXEMPLARS:
+                        del exemplars[: len(exemplars) - _MAX_EXEMPLARS]
 
     def _series_count(self) -> int:
         return sum(len(metric.values) for metric in self._metrics.values()) + sum(
@@ -342,7 +359,14 @@ class MetricsRegistry:
                     for key, (count, total, buckets) in self._histogram_values[name].items():
                         result.append(
                             MetricSnapshot(
-                                name, metric.kind, dict(key), total, count, total, dict(buckets)
+                                name,
+                                metric.kind,
+                                dict(key),
+                                total,
+                                count,
+                                total,
+                                dict(buckets),
+                                exemplars=tuple(self._histogram_exemplars[name].get(key, ())),
                             )
                         )
                 else:
