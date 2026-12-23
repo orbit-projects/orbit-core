@@ -35,7 +35,7 @@ Use the focused package exports for the rest of Core:
 | `orbit.asgi` | Core ASGI request, response, and middleware boundary | `ASGIApplication`, `Middleware`, `Headers`, typed `Request`, `Response`, ASGI message types |
 | `orbit.admin` | Authenticated inspection and remote admin client contracts | `AdminApplication`, `AdminContribution`, `AdminClient` |
 | `orbit.security` | Identity, authentication, authorization, and token contracts | `Principal`, `Authenticator`, `RouteAuthorizer`, `PolicyEngine` |
-| `orbit.diagnostics` | Logs, metrics, traces, and bounded inspection | `Diagnostics`, `MetricsRegistry`, `MetricSnapshot`, `MetricExemplar`, `Tracer` |
+| `orbit.diagnostics` | Logs, metrics, traces, and bounded inspection | `Diagnostics`, `MetricsRegistry`, `MetricSnapshot`, `MetricExemplar`, `CompositionSnapshot`, `inspect_composition`, `Tracer` |
 | `orbit.types` | Domain-specific identifiers | `ApplicationId`, `ConfigurationId`, `EventId`, `ProviderId`, `RequestId`, `RouteId`, `ServiceId`, `SubscriptionId` |
 
 The optional `orbit-testing` distribution provides `orbit_testing.TestClient` and

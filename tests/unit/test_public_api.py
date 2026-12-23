@@ -110,6 +110,7 @@ _EXPECTED_PUBLIC_EXPORTS = {
         "SQLiteDatabase",
     },
     "orbit.diagnostics": {
+        "CompositionSnapshot",
         "Counter",
         "DiagnosticSnapshot",
         "Diagnostics",
@@ -120,11 +121,13 @@ _EXPECTED_PUBLIC_EXPORTS = {
         "MetricExemplar",
         "MetricSnapshot",
         "MetricsRegistry",
+        "ProviderDescription",
         "RequestRecord",
         "Span",
         "SpanRecord",
         "TelemetrySink",
         "Tracer",
+        "inspect_composition",
     },
     "orbit.errors": {
         "ConfigurationError",
