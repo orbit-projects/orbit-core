@@ -26,11 +26,48 @@ from orbit._limits import _MAX_CORE_CAPACITY, is_finite_number
 _NAME = re.compile(r"^[a-zA-Z_:][a-zA-Z0-9_:]{0,254}$")
 _MAX_LABELS = 32
 _MAX_BUCKETS = 100
+_MAX_EXEMPLARS = 32
+_TRACE_ID = re.compile(r"[0-9a-f]{32}\Z")
+_SPAN_ID = re.compile(r"[0-9a-f]{16}\Z")
 
 
 def _is_finite(value: object) -> bool:
     """Return false for non-numeric or overflow-sized values without leaking OverflowError."""
     return is_finite_number(value)
+
+
+@dataclass(frozen=True)
+class MetricExemplar:
+    """One bounded metric observation linked to a valid W3C trace and span."""
+
+    value: float
+    time_unix_nano: int
+    trace_id: str
+    span_id: str
+
+    def __post_init__(self) -> None:
+        """Validate the observation and identifiers before an exporter receives them."""
+        if not _is_finite(self.value):
+            raise ValueError("Metric exemplar values must be finite numbers.")
+        if (
+            isinstance(self.time_unix_nano, bool)
+            or not isinstance(self.time_unix_nano, int)
+            or self.time_unix_nano < 0
+        ):
+            raise ValueError("Metric exemplar timestamps must be nonnegative integers.")
+        if not isinstance(self.trace_id, str) or _TRACE_ID.fullmatch(self.trace_id) is None:
+            raise ValueError(
+                "Metric exemplar trace IDs must contain 32 lowercase hexadecimal digits."
+            )
+        if self.trace_id == "0" * 32:
+            raise ValueError("Metric exemplar trace IDs cannot be all zeroes.")
+        if not isinstance(self.span_id, str) or _SPAN_ID.fullmatch(self.span_id) is None:
+            raise ValueError(
+                "Metric exemplar span IDs must contain 16 lowercase hexadecimal digits."
+            )
+        if self.span_id == "0" * 16:
+            raise ValueError("Metric exemplar span IDs cannot be all zeroes.")
+        object.__setattr__(self, "value", float(self.value))
 
 
 @dataclass(frozen=True)
@@ -44,6 +81,9 @@ class MetricSnapshot:
     count: int = 0
     sum: float = 0.0
     buckets: Mapping[float, int] | None = None
+    min: float | None = None
+    max: float | None = None
+    exemplars: tuple[MetricExemplar, ...] = ()
 
     def __post_init__(self) -> None:
         """Validate exporter data before freezing nested mappings in the public snapshot."""
@@ -121,9 +161,28 @@ class MetricSnapshot:
                 raise ValueError("Histogram bucket counts must be cumulative and nondecreasing.")
         elif self.buckets is not None:
             raise ValueError("Only histogram snapshots may contain buckets.")
+        if self.kind != "histogram" and (self.min is not None or self.max is not None):
+            raise ValueError("Only histogram snapshots may contain minimum and maximum values.")
+        for extrema, label in ((self.min, "minimum"), (self.max, "maximum")):
+            if extrema is not None and (not _is_finite(extrema) or extrema < 0):
+                raise ValueError(
+                    f"Histogram snapshot {label} values must be finite and nonnegative."
+                )
+        if self.min is not None and self.max is not None and self.min > self.max:
+            raise ValueError("Histogram snapshot minimum cannot exceed its maximum.")
+        if not isinstance(self.exemplars, tuple):
+            raise TypeError("Metric snapshot exemplars must be a tuple.")
+        if len(self.exemplars) > _MAX_EXEMPLARS:
+            raise ValueError(f"Metric snapshots support at most {_MAX_EXEMPLARS} exemplars.")
+        if any(not isinstance(exemplar, MetricExemplar) for exemplar in self.exemplars):
+            raise TypeError("Metric snapshot exemplars must be MetricExemplar instances.")
         object.__setattr__(self, "labels", freeze_value(labels))
         if self.kind == "histogram":
             object.__setattr__(self, "buckets", freeze_value(bucket_values))
+        if self.min is not None:
+            object.__setattr__(self, "min", float(self.min))
+        if self.max is not None:
+            object.__setattr__(self, "max", float(self.max))
 
 
 class _Metric:
