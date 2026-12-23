@@ -14,6 +14,11 @@
 """Diagnostics snapshots built from Core-owned state."""
 
 from orbit.diagnostics.diagnostics import Diagnostics
+from orbit.diagnostics.inspection import (
+    CompositionSnapshot,
+    ProviderDescription,
+    inspect_composition,
+)
 from orbit.diagnostics.metrics import (
     Counter,
     Gauge,
@@ -29,6 +34,7 @@ __all__ = [
     "DiagnosticSnapshot",
     "Diagnostics",
     "Counter",
+    "CompositionSnapshot",
     "Gauge",
     "Histogram",
     "InMemoryTracer",
@@ -36,9 +42,11 @@ __all__ = [
     "MetricExemplar",
     "MetricSnapshot",
     "MetricsRegistry",
+    "ProviderDescription",
     "RequestRecord",
     "Span",
     "SpanRecord",
     "Tracer",
     "TelemetrySink",
+    "inspect_composition",
 ]

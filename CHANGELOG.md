@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- Export `CompositionSnapshot`, `ProviderDescription`, and `inspect_composition` from
+  `orbit.diagnostics` so Admin and other operator clients can use Core's detached composition
+  inspection contract through its documented public package.
+
 - `MetricSnapshot` accepts validated histogram minimum and maximum values and bounded
   `MetricExemplar` records with finite observations and nonzero W3C trace/span IDs. Existing
   snapshot constructors remain compatible because the new fields are optional.
