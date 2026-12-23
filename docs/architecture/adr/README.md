@@ -39,5 +39,6 @@ an ADR explains the decision, while the guide explains how to use it.
 - [One optional Orbit Security package](0017-single-security-package.md)
 - [Single owner for the Orbit CLI executable](0018-cli-executable-ownership.md)
 - [Core plugin control actions for the CLI](0019-plugin-control-actions.md)
+- [Route authorizer contract for optional identity packages](0020-route-authorizer-contract.md)
 
 ADRs describe the pre-release Core policy and do not certify a provider plugin or a deployment.

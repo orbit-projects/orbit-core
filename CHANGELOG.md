@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- `ASGIApplication` accepts an optional Core `RouteAuthorizer` for matched route-role decisions.
+  The default remains Core's deny-by-default `require_roles` behavior. This allows a separately
+  installed identity package to own policy evaluation without adding it to Core dependencies.
+  See [ADR 0020](docs/architecture/adr/0020-route-authorizer-contract.md).
 - The `orbit` console executable is now published only by `orbit-cli`. Core retains the reusable
   scriptable command operations, while `orbit-cli` composes them with its terminal interface;
   installing Core and CLI together no longer makes both distributions claim the same executable.

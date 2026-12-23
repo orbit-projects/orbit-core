@@ -16,7 +16,7 @@
 from orbit.security.authorization import PolicyEngine, require_roles
 from orbit.security.basic import BasicAuthenticator, BasicCredential
 from orbit.security.bearer import BearerAuthenticator, TokenVerifier
-from orbit.security.contracts import Authenticator
+from orbit.security.contracts import Authenticator, RouteAuthorizer
 from orbit.security.identity import Identity
 from orbit.security.jwks import JsonWebKey, JsonWebKeySet, JwksProvider
 from orbit.security.oauth import (
@@ -46,6 +46,7 @@ __all__ = [
     "BasicAuthenticator",
     "BasicCredential",
     "Authenticator",
+    "RouteAuthorizer",
     "PolicyEngine",
     "Principal",
     "RateLimitResult",
