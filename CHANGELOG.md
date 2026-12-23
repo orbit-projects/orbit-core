@@ -13,6 +13,8 @@ All notable changes to this project are documented in this file.
 - `MetricSnapshot` accepts validated histogram minimum and maximum values and bounded
   `MetricExemplar` records with finite observations and nonzero W3C trace/span IDs. Existing
   snapshot constructors remain compatible because the new fields are optional.
+- Histograms retain up to 32 recent observations per series as metric exemplars when a valid
+  trace and span are bound in the current context. Untraced observations keep aggregate behavior.
 
 ### Changed
 

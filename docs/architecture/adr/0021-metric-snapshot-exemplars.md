@@ -1,6 +1,6 @@
 # ADR 0021: Metric snapshot extrema and trace exemplars
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR 0022](0022-registry-captured-metric-exemplars.md)
 - **Date:** 2026-12-23
 
 ## Context
