@@ -64,4 +64,40 @@ jobs:
       - run: uv run --no-sync python scripts/check-license-headers.py
       - run: uv run --no-sync python -m build --no-isolation
       - run: uv run --no-sync python scripts/check-package.py dist
+      - name: Install built wheel and source archive into isolated targets
+        run: |
+          uv run --no-sync python -m pip install --no-deps --target "$RUNNER_TEMP/orbit-core-wheel" dist/*.whl
+          uv run --no-sync python -m pip install --no-deps --target "$RUNNER_TEMP/orbit-core-sdist" dist/*.tar.gz
+      - name: Import installed wheel outside the checkout
+        working-directory: ${{ runner.temp }}
+        env:
+          PYTHONPATH: ${{ runner.temp }}/orbit-core-wheel
+          ORBIT_ARCHIVE_TARGET: ${{ runner.temp }}/orbit-core-wheel
+        run: |
+          "$GITHUB_WORKSPACE/orbit_core/.venv/bin/python" -c '
+          import os
+          from pathlib import Path
+
+          import orbit
+
+          assert Path(orbit.__file__).resolve().is_relative_to(
+              Path(os.environ["ORBIT_ARCHIVE_TARGET"]).resolve()
+          )
+          '
+      - name: Import installed source archive outside the checkout
+        working-directory: ${{ runner.temp }}
+        env:
+          PYTHONPATH: ${{ runner.temp }}/orbit-core-sdist
+          ORBIT_ARCHIVE_TARGET: ${{ runner.temp }}/orbit-core-sdist
+        run: |
+          "$GITHUB_WORKSPACE/orbit_core/.venv/bin/python" -c '
+          import os
+          from pathlib import Path
+
+          import orbit
+
+          assert Path(orbit.__file__).resolve().is_relative_to(
+              Path(os.environ["ORBIT_ARCHIVE_TARGET"]).resolve()
+          )
+          '
       - run: uv run --no-sync pip-audit --skip-editable --progress-spinner off
