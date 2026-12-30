@@ -36,11 +36,9 @@ class JsonWebKey(BaseModel):
     @field_validator("key_id", "key_type", "algorithm", "use")
     @classmethod
     def validate_metadata_text(cls, value: str | None) -> str | None:
-        """Reject control characters before key metadata reaches selection or diagnostics."""
-        if value is not None and any(
-            ord(character) < 32 or ord(character) == 127 for character in value
-        ):
-            raise ValueError("JWK metadata cannot contain control characters.")
+        """Reject nonprintable text before key metadata reaches selection or diagnostics."""
+        if value is not None and not value.isprintable():
+            raise ValueError("JWK metadata must contain printable characters.")
         return value
 
     def model_post_init(self, __context: object) -> None:
@@ -76,11 +74,7 @@ class JsonWebKeySet(BaseModel):
 
     def usable(self, key_id: str, *, now: datetime | None = None) -> JsonWebKey | None:
         """Return a key by ID while the snapshot is within its freshness window."""
-        if (
-            not isinstance(key_id, str)
-            or not 1 <= len(key_id) <= 255
-            or any(ord(character) < 32 or ord(character) == 127 for character in key_id)
-        ):
+        if not isinstance(key_id, str) or not 1 <= len(key_id) <= 255 or not key_id.isprintable():
             raise ValueError("JWKS key IDs must be nonempty strings of at most 255 characters.")
         current = datetime.now(UTC) if now is None else now
         if datetime_utc_microseconds(current) >= datetime_utc_microseconds(self.expires_at):
